@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anki-create-card-api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      ANKI_AUTOMATION_API_KEY: "${ANKI_AUTOMATION_API_KEY}"
+      ANKI_CONNECT_URL: "${ANKI_CONNECT_URL:-http://host.docker.internal:8765}"
+      DECK_NAME: "${DECK_NAME:-English Vocabulary - Intermediate+}"
+      MODEL_NAME: "${MODEL_NAME:-English Vocabulary Sentence}"
+      OFFLINE_QUEUE_ENABLED: "${OFFLINE_QUEUE_ENABLED:-true}"
+      PENDING_QUEUE_PATH: "/app/data/pending-cards.json"
+      PENDING_SYNC_INTERVAL_SECONDS: "${PENDING_SYNC_INTERVAL_SECONDS:-60}"
+      OpenApi__ServerUrl: "${OPENAPI_SERVER_URL:-}"
+    volumes:
+      - ./data:/app/data
+
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    profiles:
+      - mcp
+    container_name: anki-create-card-mcp
+    restart: unless-stopped
+    ports:
+      - "5081:8081"
+    environment:
+      ANKI_AUTOMATION_API_KEY: "${ANKI_AUTOMATION_API_KEY}"
+      ANKI_API_BASE_URL: "http://api:5000"
+    depends_on:
+      - api

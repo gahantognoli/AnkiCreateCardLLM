@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+.dotnet-home/
+.nuget/
+*.user
+*.suo
+*.log
+logs/
+.build/
+.publish/
+.env
+data/

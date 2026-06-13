@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Application\AnkiCreateCardLLM.Application.csproj" />
+    <ProjectReference Include="..\..\src\Contracts\AnkiCreateCardLLM.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\AnkiCreateCardLLM.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

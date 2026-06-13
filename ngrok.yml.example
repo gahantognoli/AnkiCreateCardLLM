@@ -1,0 +1,8 @@
+version: "3"
+agent:
+  authtoken: SEU_TOKEN
+endpoints:
+  - name: anki-create-card-api
+    url: SEU_DOMINIO.ngrok-free.app
+    upstream:
+      url: http://localhost:5000
