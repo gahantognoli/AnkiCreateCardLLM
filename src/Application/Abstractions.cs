@@ -20,6 +20,7 @@ public interface IAnkiConnectClient
     Task<IReadOnlyList<long>> FindNotesAsync(string query, CancellationToken cancellationToken);
     Task DeleteNotesAsync(IReadOnlyList<long> noteIds, CancellationToken cancellationToken);
     Task StoreMediaFileAsync(string fileName, string dataBase64, CancellationToken cancellationToken);
+    Task SyncAsync(CancellationToken cancellationToken);
 }
 
 public interface IAudioFileGenerator

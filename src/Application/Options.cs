@@ -11,6 +11,9 @@ public sealed class AnkiOptions
     public bool OfflineQueueEnabled { get; set; } = true;
     public string PendingQueuePath { get; set; } = "";
     public int PendingSyncIntervalSeconds { get; set; } = 60;
+    public bool SyncAfterCreate { get; set; } = true;
+    public string AudioFormat { get; set; } = "mp3";
+    public string FfmpegPath { get; set; } = "ffmpeg";
 }
 
 public sealed class ApiSecurityOptions

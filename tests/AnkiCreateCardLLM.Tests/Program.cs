@@ -72,11 +72,11 @@ static async Task RequestContentCreatesValidMarkup()
     var note = anki.AddedNotes.Single();
     AssertEqual("figure out", note.Fields["TargetWord"]);
     AssertFalse(note.Fields["Front"].Contains("{{tts", StringComparison.OrdinalIgnoreCase), "Front field must not contain Anki template syntax.");
-    AssertContains("[sound:figure-out.wav]<br><br>", note.Fields["Front"]);
+    AssertContains("[sound:figure-out.mp3]<br><br>", note.Fields["Front"]);
     AssertContains("<b>figure out</b>", note.Fields["Front"]);
-    AssertContains("[sound:figure-out.wav]", note.Fields["Audio"]);
+    AssertContains("[sound:figure-out.mp3]", note.Fields["Audio"]);
     AssertContains("descobrir, entender, resolver", note.Fields["Back"]);
-    AssertEqual("figure-out.wav", anki.StoredMedia.Single().FileName);
+    AssertEqual("figure-out.mp3", anki.StoredMedia.Single().FileName);
 }
 
 static Task ValidationRejectsSentenceWithoutTargetWord()
@@ -245,6 +245,7 @@ sealed class FakeAnkiConnectClient : IAnkiConnectClient
     public List<AnkiNote> AddedNotes { get; } = [];
     public List<long> DeletedNotes { get; } = [];
     public List<GeneratedAudioFile> StoredMedia { get; } = [];
+    public int SyncCalls { get; private set; }
     public Queue<IReadOnlyList<long>> FindNotesResults { get; } = new();
     public int AddNotesCalls { get; private set; }
     public IReadOnlyList<string> ExistingModels { get; init; } = [];
@@ -301,6 +302,12 @@ sealed class FakeAnkiConnectClient : IAnkiConnectClient
         StoredMedia.Add(new GeneratedAudioFile(fileName, dataBase64));
         return Task.CompletedTask;
     }
+
+    public Task SyncAsync(CancellationToken cancellationToken)
+    {
+        SyncCalls++;
+        return Task.CompletedTask;
+    }
 }
 
 sealed class FakeOfflineCardQueue : IOfflineCardQueue
@@ -348,7 +355,7 @@ sealed class FakeAudioFileGenerator : IAudioFileGenerator
 {
     public Task<GeneratedAudioFile> GenerateSentenceAudioAsync(string targetWord, string sentence, CancellationToken cancellationToken)
     {
-        return Task.FromResult(new GeneratedAudioFile($"{targetWord.Replace(' ', '-')}.wav", Convert.ToBase64String([1, 2, 3])));
+        return Task.FromResult(new GeneratedAudioFile($"{targetWord.Replace(' ', '-')}.mp3", Convert.ToBase64String([1, 2, 3])));
     }
 }
 

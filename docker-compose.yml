@@ -15,6 +15,9 @@ services:
       OFFLINE_QUEUE_ENABLED: "${OFFLINE_QUEUE_ENABLED:-true}"
       PENDING_QUEUE_PATH: "/app/data/pending-cards.json"
       PENDING_SYNC_INTERVAL_SECONDS: "${PENDING_SYNC_INTERVAL_SECONDS:-60}"
+      ANKI_SYNC_AFTER_CREATE: "${ANKI_SYNC_AFTER_CREATE:-true}"
+      AUDIO_FORMAT: "${AUDIO_FORMAT:-mp3}"
+      FFMPEG_PATH: "${FFMPEG_PATH:-ffmpeg}"
       OpenApi__ServerUrl: "${OPENAPI_SERVER_URL:-}"
     volumes:
       - ./data:/app/data

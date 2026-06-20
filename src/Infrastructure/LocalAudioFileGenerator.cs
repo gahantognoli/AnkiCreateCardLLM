@@ -7,36 +7,51 @@ using AnkiCreateCardLLM.Application;
 
 namespace AnkiCreateCardLLM.Infrastructure;
 
-public sealed partial class LocalAudioFileGenerator : IAudioFileGenerator
+public sealed partial class LocalAudioFileGenerator(AnkiOptions options) : IAudioFileGenerator
 {
     public async Task<GeneratedAudioFile> GenerateSentenceAudioAsync(string targetWord, string sentence, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var fileName = BuildFileName(targetWord, sentence);
-        var path = Path.Combine(Path.GetTempPath(), fileName);
+        var baseFileName = BuildBaseFileName(targetWord, sentence);
+        var tempId = Guid.NewGuid().ToString("n");
+        var wavPath = Path.Combine(Path.GetTempPath(), $"{baseFileName}-{tempId}.wav");
+        var outputFormat = NormalizeAudioFormat(options.AudioFormat);
+        var outputFileName = $"{baseFileName}.{outputFormat}";
+        var outputPath = outputFormat == "wav"
+            ? wavPath
+            : Path.Combine(Path.GetTempPath(), $"{baseFileName}-{tempId}.{outputFormat}");
 
         try
         {
             if (OperatingSystem.IsWindows())
             {
-                GenerateWavWithSapi(sentence, path);
+                GenerateWavWithSapi(sentence, wavPath);
             }
             else if (OperatingSystem.IsLinux())
             {
-                await GenerateWavWithEspeakAsync(sentence, path, cancellationToken);
+                await GenerateWavWithEspeakAsync(sentence, wavPath, cancellationToken);
             }
             else
             {
                 throw new PlatformNotSupportedException("Audio generation is supported on Windows with SAPI and Linux with espeak-ng.");
             }
 
-            var data = Convert.ToBase64String(await File.ReadAllBytesAsync(path, cancellationToken));
-            return new GeneratedAudioFile(fileName, data);
+            if (outputFormat == "mp3")
+            {
+                await ConvertWavToMp3Async(wavPath, outputPath, cancellationToken);
+            }
+
+            var data = Convert.ToBase64String(await File.ReadAllBytesAsync(outputPath, cancellationToken));
+            return new GeneratedAudioFile(outputFileName, data);
         }
         finally
         {
-            TryDelete(path);
+            TryDelete(wavPath);
+            if (!outputPath.Equals(wavPath, StringComparison.OrdinalIgnoreCase))
+            {
+                TryDelete(outputPath);
+            }
         }
     }
 
@@ -102,7 +117,52 @@ public sealed partial class LocalAudioFileGenerator : IAudioFileGenerator
         }
     }
 
-    private static string BuildFileName(string targetWord, string sentence)
+    private async Task ConvertWavToMp3Async(string wavPath, string mp3Path, CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = string.IsNullOrWhiteSpace(options.FfmpegPath) ? "ffmpeg" : options.FfmpegPath,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false
+        };
+        startInfo.ArgumentList.Add("-y");
+        startInfo.ArgumentList.Add("-hide_banner");
+        startInfo.ArgumentList.Add("-loglevel");
+        startInfo.ArgumentList.Add("error");
+        startInfo.ArgumentList.Add("-i");
+        startInfo.ArgumentList.Add(wavPath);
+        startInfo.ArgumentList.Add("-codec:a");
+        startInfo.ArgumentList.Add("libmp3lame");
+        startInfo.ArgumentList.Add("-b:a");
+        startInfo.ArgumentList.Add("64k");
+        startInfo.ArgumentList.Add("-ar");
+        startInfo.ArgumentList.Add("44100");
+        startInfo.ArgumentList.Add("-ac");
+        startInfo.ArgumentList.Add("1");
+        startInfo.ArgumentList.Add(mp3Path);
+
+        try
+        {
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Failed to start ffmpeg.");
+
+            var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken);
+            var stderr = await stderrTask;
+
+            if (process.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"ffmpeg failed with exit code {process.ExitCode}: {stderr}");
+            }
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            throw new InvalidOperationException("MP3 audio generation requires ffmpeg. Install ffmpeg or set AUDIO_FORMAT=wav.", ex);
+        }
+    }
+
+    private static string BuildBaseFileName(string targetWord, string sentence)
     {
         var slug = SlugRegex()
             .Replace(targetWord.Trim().ToLowerInvariant(), "-")
@@ -113,7 +173,18 @@ public sealed partial class LocalAudioFileGenerator : IAudioFileGenerator
         }
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sentence)))[..12].ToLowerInvariant();
-        return $"anki-english-{slug}-{hash}.wav";
+        return $"anki-english-{slug}-{hash}";
+    }
+
+    private static string NormalizeAudioFormat(string? value)
+    {
+        var format = (value ?? "mp3").Trim().ToLowerInvariant();
+        return format switch
+        {
+            "mp3" => "mp3",
+            "wav" => "wav",
+            _ => throw new InvalidOperationException($"Unsupported audio format '{value}'. Supported values: mp3, wav.")
+        };
     }
 
     private static void TryDelete(string path)

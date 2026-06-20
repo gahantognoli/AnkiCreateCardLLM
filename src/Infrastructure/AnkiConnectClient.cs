@@ -86,6 +86,9 @@ public sealed class AnkiConnectClient(IHttpClientFactory httpClientFactory) : IA
     public Task StoreMediaFileAsync(string fileName, string dataBase64, CancellationToken cancellationToken) =>
         InvokeAsync<object?>("storeMediaFile", new { filename = fileName, data = dataBase64 }, cancellationToken);
 
+    public Task SyncAsync(CancellationToken cancellationToken) =>
+        InvokeAsync<object?>("sync", null, cancellationToken);
+
     private async Task<T> InvokeAsync<T>(string action, object? parameters, CancellationToken cancellationToken)
     {
         var client = httpClientFactory.CreateClient(HttpClientName);

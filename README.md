@@ -32,6 +32,7 @@ Importante: o AnkiConnect so funciona enquanto o Anki Desktop esta aberto. Para 
 - Anki Desktop.
 - Add-on AnkiConnect instalado.
 - Uma chave propria para a API em `ANKI_AUTOMATION_API_KEY`.
+- ffmpeg, para converter o audio da frase para MP3 compativel com AnkiWeb/iPhone.
 - Docker Desktop, para rodar a API de forma persistente em container.
 - ngrok, para expor a API local em uma URL publica HTTPS.
 
@@ -57,7 +58,10 @@ O padrao ja vem em [src/Api/appsettings.json](src/Api/appsettings.json):
     "StartupTimeoutSeconds": 30,
     "OfflineQueueEnabled": true,
     "PendingQueuePath": "",
-    "PendingSyncIntervalSeconds": 60
+    "PendingSyncIntervalSeconds": 60,
+    "SyncAfterCreate": true,
+    "AudioFormat": "mp3",
+    "FfmpegPath": "ffmpeg"
   }
 }
 ```
@@ -82,6 +86,9 @@ ANKI_CONNECT_URL=http://127.0.0.1:8765
 OFFLINE_QUEUE_ENABLED=true
 PENDING_QUEUE_PATH=
 PENDING_SYNC_INTERVAL_SECONDS=60
+ANKI_SYNC_AFTER_CREATE=true
+AUDIO_FORMAT=mp3
+FFMPEG_PATH=ffmpeg
 DECK_NAME=English Vocabulary - Intermediate+
 MODEL_NAME=English Vocabulary Sentence
 API_HOST_MODE=WindowsProcess
@@ -496,14 +503,16 @@ Campos:
 A API monta `Front` automaticamente com o audio da frase e a frase em HTML:
 
 ```html
-[sound:anki-english-figure-out-xxxxxxxxxxxx.wav]<br><br>I can't <b>figure out</b> what's causing this issue.
+[sound:anki-english-figure-out-xxxxxxxxxxxx.mp3]<br><br>I can't <b>figure out</b> what's causing this issue.
 ```
 
-A API gera um arquivo `.wav` da frase, envia esse arquivo para a midia do Anki com `storeMediaFile` e monta `Audio` como:
+A API gera um arquivo `.mp3` da frase, envia esse arquivo para a midia do Anki com `storeMediaFile`, chama `sync` para enviar a midia ao AnkiWeb/iPhone e monta `Audio` como:
 
 ```text
-[sound:anki-english-figure-out-xxxxxxxxxxxx.wav]
+[sound:anki-english-figure-out-xxxxxxxxxxxx.mp3]
 ```
+
+O formato padrao e `mp3`, porque e o mais compativel com AnkiWeb, Safari/iPhone e AnkiMobile. Para gerar MP3, instale `ffmpeg` no Windows ou use o Dockerfile incluido, que ja instala `ffmpeg`. Se precisar voltar ao comportamento antigo, defina `AUDIO_FORMAT=wav`.
 
 O template do note type renderiza o campo `Front`:
 
@@ -615,7 +624,7 @@ Observacoes:
 - Os cards criados enquanto o Anki esta fechado ficam em `./data/pending-cards.json`.
 - Se o AnkiConnect nao responder, confira se o add-on esta instalado e se o Anki esta desbloqueado no firewall.
 - A geracao de audio local usa Windows SAPI quando a API roda no Windows host.
-- Em Docker Linux, a imagem instala `espeak-ng` e gera `.wav` dentro do container antes de enviar o arquivo para o Anki via `storeMediaFile`.
+- Em Docker Linux, a imagem instala `espeak-ng` e `ffmpeg`, gera um WAV temporario, converte para `.mp3` e envia o arquivo para o Anki via `storeMediaFile`.
 
 ## Testes
 

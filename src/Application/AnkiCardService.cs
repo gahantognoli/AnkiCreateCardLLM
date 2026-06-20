@@ -167,6 +167,18 @@ public sealed class AnkiCardService(
 
         card = await AttachAudioAsync(card, cancellationToken);
         var noteId = await anki.AddNoteAsync(ToNote(card), cancellationToken);
+        if (options.SyncAfterCreate)
+        {
+            try
+            {
+                await anki.SyncAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                return new CardCreationResult(card.TargetWord, true, noteId, $"Card created successfully, but Anki sync failed: {ex.Message}", card);
+            }
+        }
+
         return new CardCreationResult(card.TargetWord, true, noteId, "Card created successfully.", card);
     }
 

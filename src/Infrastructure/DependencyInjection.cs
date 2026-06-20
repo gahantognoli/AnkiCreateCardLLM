@@ -19,6 +19,12 @@ public static class DependencyInjection
         {
             ankiOptions.OfflineQueueEnabled = offlineQueueEnabled;
         }
+        if (bool.TryParse(configuration["ANKI_SYNC_AFTER_CREATE"], out var syncAfterCreate))
+        {
+            ankiOptions.SyncAfterCreate = syncAfterCreate;
+        }
+        ankiOptions.AudioFormat = configuration["AUDIO_FORMAT"] ?? ankiOptions.AudioFormat;
+        ankiOptions.FfmpegPath = configuration["FFMPEG_PATH"] ?? ankiOptions.FfmpegPath;
         if (int.TryParse(configuration["ANKI_STARTUP_TIMEOUT_SECONDS"], out var startupTimeoutSeconds))
         {
             ankiOptions.StartupTimeoutSeconds = startupTimeoutSeconds;
